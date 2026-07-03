@@ -63,13 +63,15 @@ All numbers below are from an actual run of `room-occupancy` (seed 42).
 SMOTE oversampling does not rescue the tree models (Random Forest 0.548,
 gradient boosting 0.431) and hurts the best model (QDA drops to 0.658).
 
-The ranking is the opposite of shuffled-split intuition: the simple generative
-model wins because the January test session is statistically different from the
-December training sessions (e.g. a 3-person room averages 973 ppm CO2 in
-training but 554 ppm in the test window), and tree ensembles built on absolute
-December thresholds do not transfer. The ordering is not an artifact of one
-boundary: holding out 20%, 25% or 30% of the timeline gives QDA 0.807 / 0.769 /
-0.769, with Random Forest second and gradient boosting last every time.
+The honest protocol shows the simple generative model transferring across
+recording sessions while the tree ensembles do not: the January test session is
+statistically different from the December training sessions (e.g. a 3-person
+room averages 973 ppm CO2 in training but 554 ppm in the test window), so tree
+ensembles built on absolute December thresholds fail to carry over, while QDA —
+which models each class as a Gaussian in the scaled feature space — degrades
+gracefully under the shift. The result is not an artifact of one boundary:
+holding out 20%, 25% or 30% of the timeline gives QDA 0.807 / 0.769 / 0.769,
+well clear of both tree ensembles at every boundary.
 
 ### Finding 1 — a shuffled split leaks near-duplicate rows and inflates macro-F1 by 21–62 points
 
