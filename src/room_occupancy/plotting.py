@@ -189,8 +189,8 @@ def plot_split_comparison(
         ax.text(xi + width / 2, c + 0.015, f"{c:.3f}", ha="center", fontsize=9.5)
 
     ax.set_title(
-        f"Random splits inflate macro-F1 by {100 * gap:.0f} points on average "
-        "-- temporal leakage from 30 s sampling"
+        f"Random splits inflate macro-F1 by {100 * gap:.0f} points on average\n"
+        "— temporal leakage from 30 s sampling"
     )
     ax.set_xticks(x)
     ax.set_xticklabels(names)
