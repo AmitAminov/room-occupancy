@@ -195,8 +195,9 @@ def plot_split_comparison(
     ax.set_xticks(x)
     ax.set_xticklabels(names)
     ax.set_ylabel("Test macro-F1")
-    ax.set_ylim(0, 1.12)
-    ax.legend(frameon=False, loc="lower right")
+    ax.set_ylim(0, 1.30)
+    ax.set_yticks(np.arange(0, 1.01, 0.2))
+    ax.legend(frameon=False, loc="upper left")
     fig.tight_layout()
     return fig
 
@@ -224,7 +225,7 @@ def plot_ablation(
     cutoff = threshold * full_score
     colours = [PALETTE[0] if score >= cutoff else PALETTE[4] for score in scores]
 
-    fig, ax = plt.subplots(figsize=(7.4, 0.75 * len(subset_labels) + 1.8))
+    fig, ax = plt.subplots(figsize=(7.4, 0.75 * len(subset_labels) + 2.2))
     ax.barh(y, scores, color=colours, height=0.62)
     for yi, score in zip(y, scores, strict=True):
         ax.text(score + 0.012, yi, f"{score:.3f}", va="center", fontsize=9.5)
@@ -233,6 +234,9 @@ def plot_ablation(
                label=f"all sensors ({full_score:.3f})")
     ax.axvline(cutoff, color=PALETTE[3], linewidth=1.2, linestyle="--",
                label=f"{threshold:.0%} of full ({cutoff:.3f})")
+    # Empty headroom band above the first bar so the legend overlaps nothing
+    # (the y-axis is inverted below, so the top corresponds to negative y).
+    ax.set_ylim(len(subset_labels) - 0.45, -1.75)
     ax.legend(loc="upper right", fontsize=9.5, frameon=True, facecolor="white",
               edgecolor="none", framealpha=1.0)
 
@@ -243,7 +247,6 @@ def plot_ablation(
     ax.set_title(f"{first_over} sensors already retain {threshold:.0%} of full macro-F1")
     ax.set_yticks(y)
     ax.set_yticklabels(subset_labels)
-    ax.invert_yaxis()
     ax.set_xlabel("Test macro-F1 (chronological split)")
     ax.set_xlim(0, 1.1)
     ax.grid(axis="x", color="#D8DCDF", linewidth=0.7)
