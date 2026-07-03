@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "room-occupancy"
 version = "1.0.0"
-description = "Multiclass room-occupancy estimation (0-3 people) from a 18-feature wireless sensor node dataset"
+description = "Multiclass room-occupancy estimation (0-3 people) from 16 sensor features of a wireless sensor node dataset"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
