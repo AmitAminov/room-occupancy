@@ -19,6 +19,16 @@ Jan 11 2018), from 7 sensor nodes in a 6 m × 4.6 m room: 4 temperature,
 sensors — 16 features. The ground-truth occupancy count (0–3 people) is heavily
 imbalanced: 81% of rows are an empty room.
 
+**Context.** The study accompanying the dataset (Singh et al., 2018, cited
+below) reports high occupancy-estimation accuracy across several classifiers,
+but the evaluation it describes uses neither a chronological past/future
+holdout nor feature normalization. That protocol gap motivates this project:
+under a chronological holdout with scaled features, the best model (QDA)
+reaches macro-F1 0.769 (~77%) on the held-out future window.
+
+**[Interactive dashboard](https://amitaminov.github.io/Room-Occupancy-Machine-Learning-Estimation/Room_Occupancy/data/Room%20Occupancy%20Signal%20Dashboard.html)**
+— sensor traces, model predictions and ground truth, explorable in the browser.
+
 ![Sensor traces](figures/sensor_traces.png)
 
 *Light level against ground-truth occupancy over the first two recording days —
@@ -61,13 +71,14 @@ December thresholds do not transfer. The ordering is not an artifact of one
 boundary: holding out 20%, 25% or 30% of the timeline gives QDA 0.807 / 0.769 /
 0.769, with Random Forest second and gradient boosting last every time.
 
-### Finding 1 — a shuffled split inflates macro-F1 by 21–62 points and selects the wrong model
+### Finding 1 — a shuffled split leaks near-duplicate rows and inflates macro-F1 by 21–62 points
 
 Evaluating the same pipelines with scikit-learn's default `shuffle=True` yields
-0.977–0.996 macro-F1 for *all* models — the median test row lies 30 seconds
-from a training row, versus ~16 days under the chronological split. Worse than
-the inflation itself: the shuffled protocol ranks gradient boosting first
-(0.996) and QDA last, exactly reversing the honest ranking. Full measurement in
+near-perfect scores of 0.977–0.996 macro-F1 for *all* models. The mechanism is
+leakage: under the shuffled split the median test row lies 30 seconds — one
+sampling tick — from a training row, versus ~16 days under the chronological
+split, so every model is effectively interpolating between near-duplicates.
+The chronological split gives the honest picture. Full measurement in
 [`notebooks/analysis.ipynb`](notebooks/analysis.ipynb).
 
 ![Split leakage](figures/split_leakage.png)
