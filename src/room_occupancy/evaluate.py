@@ -24,11 +24,15 @@ class EvaluationResult:
 
     Attributes:
         name: Human-readable model name.
-        macro_f1: Unweighted mean of the per-class F1 scores.
+        macro_f1: Unweighted mean of the per-class F1 scores, computed
+            over the classes that actually occur in the test labels (a
+            class that never occurs in the test window would otherwise
+            contribute a meaningless, guaranteed-zero F1).
         accuracy: Plain test-set accuracy.
-        per_class_f1: F1 score for each occupancy class 0-3.
+        per_class_f1: F1 score for each occupancy class present in the
+            test labels. Absent classes are omitted.
         confusion: Confusion matrix with rows = true class, columns =
-            predicted class, ordered ``0, 1, 2, 3``.
+            predicted class, always ordered ``0, 1, 2, 3``.
     """
 
     name: str
@@ -36,6 +40,11 @@ class EvaluationResult:
     accuracy: float
     per_class_f1: dict[int, float] = field(repr=False)
     confusion: np.ndarray = field(repr=False)
+
+    @property
+    def evaluated_labels(self) -> tuple[int, ...]:
+        """Classes over which macro-F1 was averaged (present in y_true)."""
+        return tuple(sorted(self.per_class_f1))
 
 
 def chronological_split(
@@ -77,23 +86,33 @@ def evaluate_predictions(
 ) -> EvaluationResult:
     """Compute macro-F1, accuracy, per-class F1 and the confusion matrix.
 
+    Macro-F1 and per-class F1 are computed over the classes present in
+    ``y_true``. If a class never occurs in the test window (which happens
+    for 1-person intervals under a chronological split of this dataset),
+    including its guaranteed-zero F1 would distort the average, so it is
+    excluded and simply absent from ``per_class_f1``. The confusion matrix
+    always covers the full label set ``{0, 1, 2, 3}``.
+
     Args:
         y_true: Ground-truth occupancy counts.
         y_pred: Predicted occupancy counts.
         name: Model name recorded in the result.
 
     Returns:
-        An :class:`EvaluationResult` with all metrics computed over the
-        fixed label set ``{0, 1, 2, 3}``.
+        An :class:`EvaluationResult` for this model.
     """
-    labels = list(CLASS_LABELS)
-    per_class = f1_score(y_true, y_pred, labels=labels, average=None, zero_division=0)
+    present = [label for label in CLASS_LABELS if label in np.unique(y_true)]
+    per_class = f1_score(y_true, y_pred, labels=present, average=None, zero_division=0)
     return EvaluationResult(
         name=name,
-        macro_f1=float(f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)),
+        macro_f1=float(
+            f1_score(y_true, y_pred, labels=present, average="macro", zero_division=0)
+        ),
         accuracy=float(accuracy_score(y_true, y_pred)),
-        per_class_f1={label: float(score) for label, score in zip(labels, per_class, strict=True)},
-        confusion=confusion_matrix(y_true, y_pred, labels=labels),
+        per_class_f1={
+            label: float(score) for label, score in zip(present, per_class, strict=True)
+        },
+        confusion=confusion_matrix(y_true, y_pred, labels=list(CLASS_LABELS)),
     )
 
 

@@ -87,7 +87,9 @@ def plot_model_comparison(results: dict[str, EvaluationResult]) -> plt.Figure:
 
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
     for k, label in enumerate(CLASS_LABELS):
-        scores = [results[name].per_class_f1[label] for name in names]
+        scores = [results[name].per_class_f1.get(label, np.nan) for name in names]
+        if all(np.isnan(score) for score in scores):
+            continue  # class absent from the test window for every model
         offset = (k - (n_classes - 1) / 2) * width
         ax.bar(x + offset, scores, width=width * 0.92, color=PALETTE[k],
                label=f"{label} people")
@@ -102,8 +104,10 @@ def plot_model_comparison(results: dict[str, EvaluationResult]) -> plt.Figure:
         [f"{name}\nmacro-F1 = {results[name].macro_f1:.3f}" for name in names]
     )
     ax.set_ylabel("Test F1 score (per class)")
-    ax.set_ylim(0, 1.05)
-    ax.legend(title="True occupancy", frameon=False, ncol=2, loc="lower left")
+    ax.set_ylim(0, 1.3)
+    ax.set_yticks(np.arange(0, 1.01, 0.2))
+    ax.legend(title="True occupancy", frameon=False, ncol=len(CLASS_LABELS),
+              loc="upper center")
     fig.tight_layout()
     return fig
 
@@ -119,12 +123,22 @@ def plot_confusion_matrix(result: EvaluationResult, normalize: bool = True) -> p
         The created figure.
     """
     matrix = result.confusion.astype(float)
-    shown = matrix / matrix.sum(axis=1, keepdims=True) if normalize else matrix
+    if normalize:
+        row_sums = matrix.sum(axis=1, keepdims=True)
+        shown = matrix / np.where(row_sums == 0, 1.0, row_sums)
+    else:
+        shown = matrix
 
+    row_present = result.confusion.sum(axis=1) > 0
     fig, ax = plt.subplots(figsize=(5.4, 4.6))
     image = ax.imshow(shown, cmap="viridis", vmin=0.0, vmax=1.0 if normalize else None)
     for i in range(shown.shape[0]):
         for j in range(shown.shape[1]):
+            if not row_present[i]:
+                # Class absent from the test window: mark instead of a fake 0.
+                text = "n/a" if j == 0 else "-"
+                ax.text(j, i, text, ha="center", va="center", color="#9aa5ab", fontsize=10)
+                continue
             value = shown[i, j]
             text = f"{value:.2f}" if normalize else f"{value:.0f}"
             colour = "white" if value < 0.6 * np.nanmax(shown) else "black"
@@ -215,12 +229,12 @@ def plot_ablation(
     for yi, score in zip(y, scores, strict=True):
         ax.text(score + 0.012, yi, f"{score:.3f}", va="center", fontsize=9.5)
 
-    ax.axvline(full_score, color=PALETTE[3], linewidth=1.4, linestyle="-")
-    ax.axvline(cutoff, color=PALETTE[3], linewidth=1.2, linestyle="--")
-    ax.text(full_score, len(subset_labels) - 0.25, " all sensors",
-            color=PALETTE[3], fontsize=9, va="bottom")
-    ax.text(cutoff, -0.55, f"{threshold:.0%} of full ", color=PALETTE[3],
-            fontsize=9, ha="right", va="top")
+    ax.axvline(full_score, color=PALETTE[3], linewidth=1.4, linestyle="-",
+               label=f"all sensors ({full_score:.3f})")
+    ax.axvline(cutoff, color=PALETTE[3], linewidth=1.2, linestyle="--",
+               label=f"{threshold:.0%} of full ({cutoff:.3f})")
+    ax.legend(loc="upper right", fontsize=9.5, frameon=True, facecolor="white",
+              edgecolor="none", framealpha=1.0)
 
     first_over = next(
         (label for label, score in zip(subset_labels, scores, strict=True) if score >= cutoff),

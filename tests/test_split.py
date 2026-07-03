@@ -29,6 +29,19 @@ def test_split_respects_test_size(dataset: pd.DataFrame) -> None:
     assert len(train_df) > len(test_df)
 
 
+def test_default_test_window_class_coverage(dataset: pd.DataFrame) -> None:
+    """Document a known dataset property: no 1-person rows after the split.
+
+    All 1-person intervals were recorded on 2017-12-22/23, inside the
+    training window of the default 75/25 chronological split. Evaluation
+    therefore covers classes {0, 2, 3}; this test pins that fact so a
+    silent change in the split logic cannot invalidate reported metrics.
+    """
+    train_df, test_df = chronological_split(dataset, test_size=0.25)
+    assert set(train_df["Room_Occupancy_Count"].unique()) == {0, 1, 2, 3}
+    assert set(test_df["Room_Occupancy_Count"].unique()) == {0, 2, 3}
+
+
 def test_split_rejects_invalid_test_size(dataset: pd.DataFrame) -> None:
     """test_size outside (0, 1) is rejected."""
     for bad in (0.0, 1.0, -0.1, 1.5):

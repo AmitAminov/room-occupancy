@@ -57,14 +57,20 @@ def test_confusion_matrix_layout() -> None:
     assert result.confusion.sum() == len(y_true)
 
 
-def test_missing_class_in_test_set_is_handled() -> None:
-    """Classes absent from y_true still appear (as 0) instead of crashing."""
+def test_missing_class_in_test_set_is_excluded_from_macro() -> None:
+    """Classes absent from y_true are excluded from macro-F1, not scored 0.
+
+    A class that never occurs in the test window has a guaranteed F1 of 0,
+    which says nothing about the model; averaging it in would distort the
+    metric. The confusion matrix still covers all four classes.
+    """
     y_true = np.array([0, 0, 1, 1])
     y_pred = np.array([0, 0, 1, 1])
     result = evaluate_predictions(y_true, y_pred, name="partial")
-    assert set(result.per_class_f1) == set(CLASS_LABELS)
-    assert result.per_class_f1[3] == 0.0
-    assert result.macro_f1 == 0.5  # two perfect classes, two absent ones
+    assert set(result.per_class_f1) == {0, 1}
+    assert result.evaluated_labels == (0, 1)
+    assert result.macro_f1 == 1.0  # perfect on every class that exists
+    assert result.confusion.shape == (len(CLASS_LABELS), len(CLASS_LABELS))
 
 
 def test_results_table_sorted_by_macro_f1() -> None:
