@@ -33,6 +33,11 @@ dev = [
     "jupyter>=1.0",
     "nbconvert>=7.0",
 ]
+viz = [
+    "plotly>=6.0",
+    "kaleido>=1.0",
+    "imageio>=2.35",
+]
 
 [project.scripts]
 room-occupancy = "room_occupancy.cli:main"
