@@ -9,7 +9,7 @@ description = "Multiclass room-occupancy estimation (0-3 people) from 16 sensor 
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Amit Aminov", email = "amitaminov1@gmail.com" }]
+authors = [{ name = "Amit Aminov", email = "amit.aminov@mail.huji.ac.il" }]
 keywords = ["occupancy-estimation", "time-series", "scikit-learn", "sensors", "classification"]
 classifiers = [
     "Programming Language :: Python :: 3",
