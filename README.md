@@ -148,3 +148,12 @@ UCI Machine Learning Repository. <https://doi.org/10.24432/C5P605>
 ## License
 
 [MIT](LICENSE)
+
+## Tests
+
+Run the suite with `pytest`. CI runs on every push via GitHub Actions and is currently green.
+
+The suite checks:
+- data loading and integrity
+- the **shuffled-vs-chronological split** logic (the leakage guard)
+- evaluation metrics and the **end-to-end pipeline**
