@@ -1,8 +1,8 @@
 # Room Occupancy Estimation
 
-Multiclass estimation of the number of people in a room (0–3) from a low-cost
-wireless sensor network, evaluated the way a deployed system would actually be
-used: **train on the past, predict the future**.
+Estimating how many people are in a room (0–3) from a low-cost wireless sensor
+network. I evaluate it the way you would actually deploy it: train on the past,
+predict the future.
 
 [![CI](https://github.com/amitaminov/room-occupancy/actions/workflows/ci.yml/badge.svg)](https://github.com/amitaminov/room-occupancy/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
@@ -19,11 +19,11 @@ Jan 11 2018), from 7 sensor nodes in a 6 m × 4.6 m room: 4 temperature,
 sensors — 16 features. The ground-truth occupancy count (0–3 people) is heavily
 imbalanced: 81% of rows are an empty room.
 
-**Context.** The study accompanying the dataset (Singh et al., 2018, cited
-below) reports high occupancy-estimation accuracy across several classifiers,
-but the evaluation it describes uses neither a chronological past/future
-holdout nor feature normalization. That protocol gap motivates this project:
-under a chronological holdout with scaled features, the best model (QDA)
+**Context.** The paper that ships with the dataset (Singh et al., 2018, cited
+below) reports high occupancy accuracy across several classifiers. Its
+evaluation uses no chronological past/future holdout and no feature
+normalization. That gap is the reason for this project. Put the features on the
+same scale and hold out the future in time order, and the best model (QDA)
 reaches macro-F1 0.769 (~77%) on the held-out future window.
 
 **[Interactive dashboard](https://amitaminov.github.io/Room-Occupancy-Machine-Learning-Estimation/Room_Occupancy/data/Room%20Occupancy%20Signal%20Dashboard.html)**
@@ -75,12 +75,12 @@ well clear of both tree ensembles at every boundary.
 
 ### Finding 1 — a shuffled split leaks near-duplicate rows and inflates macro-F1 by 21–62 points
 
-Evaluating the same pipelines with scikit-learn's default `shuffle=True` yields
-near-perfect scores of 0.977–0.996 macro-F1 for *all* models. The mechanism is
-leakage: under the shuffled split the median test row lies 30 seconds — one
-sampling tick — from a training row, versus ~16 days under the chronological
-split, so every model is effectively interpolating between near-duplicates.
-The chronological split gives the honest picture. Full measurement in
+Run the same pipelines with scikit-learn's default `shuffle=True` and every
+model scores 0.977–0.996 macro-F1, near-perfect. That is leakage. Under the
+shuffled split the median test row sits 30 seconds, one sampling tick, from a
+training row; under the chronological split it is about 16 days. So every model
+is really interpolating between near-duplicates. The chronological split is the
+honest one. Full measurement in
 [`notebooks/analysis.ipynb`](notebooks/analysis.ipynb).
 
 ![Split leakage](figures/split_leakage.png)
